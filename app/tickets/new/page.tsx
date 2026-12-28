@@ -2,18 +2,18 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { useTickets } from "@/components/tickets-provider";
 import type { TicketPriority } from "@/lib/tickets";
 
 export default function NewTicketPage() {
   const router = useRouter();
-  const { addTicket } = useTickets();
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [priority, setPriority] = useState<TicketPriority>("Medium");
   const [error, setError] = useState("");
+  const [submitError, setSubmitError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     if (title.trim() === "") {
@@ -21,12 +21,40 @@ export default function NewTicketPage() {
       return;
     }
 
-    addTicket({
-      title: title.trim(),
-      description,
-      priority,
-    });
-    router.push("/");
+    setError("");
+    setSubmitError("");
+    setSubmitting(true);
+
+    try {
+      const response = await fetch("/api/tickets", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        cache: "no-store",
+        body: JSON.stringify({
+          title,
+          description,
+          priority,
+        }),
+      });
+
+      const data = await response.json().catch(() => null);
+
+      if (!response.ok) {
+        if (response.status === 400 && data?.error === "Please enter a title") {
+          setError("Please enter a title");
+          return;
+        }
+
+        throw new Error(data?.error ?? "Could not create ticket");
+      }
+
+      router.push("/");
+    } catch (submitFailure) {
+      console.error("Failed to create ticket:", submitFailure);
+      setSubmitError("Could not create ticket. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -91,9 +119,16 @@ export default function NewTicketPage() {
           </select>
         </div>
 
+        {submitError && (
+          <p className="text-red-600" role="alert">
+            {submitError}
+          </p>
+        )}
+
         <button
           type="submit"
-          className="rounded-lg bg-blue-600 px-4 py-2 font-medium text-white"
+          disabled={submitting}
+          className="rounded-lg bg-blue-600 px-4 py-2 font-medium text-white disabled:opacity-60"
         >
           Submit
         </button>

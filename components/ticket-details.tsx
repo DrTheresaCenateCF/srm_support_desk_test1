@@ -1,11 +1,72 @@
 "use client";
 
-import { useTickets } from "@/components/tickets-provider";
+import { useEffect, useState } from "react";
 import { StatusBadge } from "@/components/status-badge";
+import type { Ticket } from "@/lib/tickets";
 
 export function TicketDetails({ id }: { id: string }) {
-  const { tickets } = useTickets();
-  const ticket = tickets.find((item) => String(item.id) === id);
+  const [ticket, setTicket] = useState<Ticket | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [message, setMessage] = useState("");
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadTicket() {
+      try {
+        const response = await fetch(`/api/tickets/${id}`, {
+          cache: "no-store",
+        });
+
+        if (response.status === 404) {
+          if (!cancelled) {
+            setTicket(null);
+            setMessage("Ticket not found");
+          }
+          return;
+        }
+
+        if (!response.ok) {
+          throw new Error(`Failed to load ticket (${response.status})`);
+        }
+
+        const data: Ticket = await response.json();
+
+        if (!cancelled) {
+          setTicket(data);
+          setMessage("");
+        }
+      } catch (error) {
+        console.error("Failed to load ticket:", error);
+        if (!cancelled) {
+          setTicket(null);
+          setMessage("Could not load ticket. Please try again.");
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    }
+
+    loadTicket();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [id]);
+
+  if (loading) {
+    return <p className="mt-6 text-sm text-gray-600">Loading ticket...</p>;
+  }
+
+  if (message === "Ticket not found") {
+    return <p className="mt-6 text-sm text-gray-900">Ticket not found</p>;
+  }
+
+  if (message) {
+    return <p className="mt-6 text-sm text-gray-600">{message}</p>;
+  }
 
   if (!ticket) {
     return <p className="mt-6 text-sm text-gray-900">Ticket not found</p>;

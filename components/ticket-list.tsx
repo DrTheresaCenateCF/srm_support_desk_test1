@@ -1,19 +1,56 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { StatusBadge } from "@/components/status-badge";
-import { useTickets } from "@/components/tickets-provider";
-import { type TicketStatus } from "@/lib/tickets";
+import { type Ticket, type TicketStatus } from "@/lib/tickets";
 
 type Filter = "All" | TicketStatus;
 
 const filters: Filter[] = ["All", "Open", "In progress", "Closed"];
 
 export function TicketList() {
-  const { tickets } = useTickets();
+  const [tickets, setTickets] = useState<Ticket[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<Filter>("All");
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadTickets() {
+      try {
+        const response = await fetch("/api/tickets", { cache: "no-store" });
+
+        if (!response.ok) {
+          throw new Error(`Failed to load tickets (${response.status})`);
+        }
+
+        const data: Ticket[] = await response.json();
+
+        if (!cancelled) {
+          setTickets(data);
+          setLoadError("");
+        }
+      } catch (error) {
+        console.error("Failed to load tickets:", error);
+        if (!cancelled) {
+          setLoadError("Could not load tickets. Please try again.");
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    }
+
+    loadTickets();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const query = search.trim().toLowerCase();
   const visibleTickets = tickets.filter(
@@ -56,7 +93,15 @@ export function TicketList() {
       </div>
 
       <div className="mt-4 overflow-hidden rounded-xl border border-gray-200">
-        {visibleTickets.length > 0 ? (
+        {loading ? (
+          <p className="px-4 py-6 text-center text-sm text-gray-600">
+            Loading tickets...
+          </p>
+        ) : loadError ? (
+          <p className="px-4 py-6 text-center text-sm text-gray-600">
+            {loadError}
+          </p>
+        ) : visibleTickets.length > 0 ? (
           <table className="w-full text-left text-sm">
             <thead className="bg-gray-50 text-gray-700">
               <tr>
