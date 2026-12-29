@@ -3,7 +3,7 @@ import type { TicketStatus } from "@/lib/tickets";
 const styles: Record<TicketStatus, string> = {
   Open: "bg-blue-600 text-white",
   "In progress": "bg-blue-50 text-blue-700 ring-1 ring-blue-200",
-  Closed: "bg-gray-100 text-gray-700",
+  Closed: "bg-gray-100 text-gray-600",
 };
 
 export function StatusBadge({ status }: { status: TicketStatus }) {
