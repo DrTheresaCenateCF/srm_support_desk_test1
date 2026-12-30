@@ -4,14 +4,28 @@ import { getSupabaseAdmin } from "../../supabase";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 
+function parseTicketId(id: string) {
+  if (!/^\d+$/.test(id)) {
+    return null;
+  }
+
+  const value = Number(id);
+  if (!Number.isSafeInteger(value) || value < 1) {
+    return null;
+  }
+
+  return value;
+}
+
 export async function POST(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
     const { id } = await params;
+    const ticketId = parseTicketId(id);
 
-    if (!/^\d+$/.test(id)) {
+    if (ticketId === null) {
       return NextResponse.json(
         { error: "Ticket not found" },
         { status: 404, headers: NO_STORE },
@@ -28,7 +42,6 @@ export async function POST(
       );
     }
 
-    const ticketId = Number(id);
     const supabase = getSupabaseAdmin();
 
     const { data: ticket, error: ticketError } = await supabase
@@ -61,16 +74,22 @@ export async function POST(
       throw error;
     }
 
+    let emailFailed = false;
+
     try {
       await sendTicketAnsweredEmail(ticketId, reply);
     } catch (emailError) {
+      emailFailed = true;
       console.error(
         "Failed to send ticket answered email:",
         emailError instanceof Error ? emailError.message : String(emailError),
       );
     }
 
-    return NextResponse.json(data, { status: 201, headers: NO_STORE });
+    return NextResponse.json(
+      { ...data, emailFailed },
+      { status: 201, headers: NO_STORE },
+    );
   } catch (error) {
     console.error("Failed to create reply:", error);
     return NextResponse.json(
