@@ -1,7 +1,7 @@
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const test = require("node:test");
+const searchTest = require("node:test");
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const assert = require("node:assert/strict");
+const searchAssert = require("node:assert/strict");
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { searchTickets } = require("./search.ts");
 
@@ -29,10 +29,10 @@ const tickets = [
   },
 ];
 
-test('searching "lab" finds only the ticket with "Lab" in its title', () => {
+searchTest('searching "lab" finds only the ticket with "Lab" in its title', () => {
   const results = searchTickets(tickets, "lab");
 
-  assert.equal(results.length, 1);
-  assert.equal(results[0].id, 102);
-  assert.equal(results[0].title, "Computer Lab projector not turning on");
+  searchAssert.equal(results.length, 1);
+  searchAssert.equal(results[0].id, 102);
+  searchAssert.equal(results[0].title, "Computer Lab projector not turning on");
 });

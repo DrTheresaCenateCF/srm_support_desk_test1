@@ -11,12 +11,20 @@ export default function Home() {
             Report and track problems for students and staff.
           </p>
         </div>
-        <Link
-          href="/tickets/new"
-          className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white"
-        >
-          New Ticket
-        </Link>
+        <div className="flex items-center gap-2">
+          <Link
+            href="/settings"
+            className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700"
+          >
+            Settings
+          </Link>
+          <Link
+            href="/tickets/new"
+            className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white"
+          >
+            New Ticket
+          </Link>
+        </div>
       </div>
 
       <TicketList />
