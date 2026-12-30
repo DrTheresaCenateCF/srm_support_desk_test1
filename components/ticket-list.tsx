@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { StatusBadge } from "@/components/status-badge";
+import { searchTickets } from "@/lib/search";
 import { type Ticket, type TicketStatus } from "@/lib/tickets";
 
 type Filter = "All" | TicketStatus;
@@ -52,11 +53,8 @@ export function TicketList() {
     };
   }, []);
 
-  const query = search.trim().toLowerCase();
-  const visibleTickets = tickets.filter(
-    (ticket) =>
-      (filter === "All" || ticket.status === filter) &&
-      ticket.title.toLowerCase().includes(query),
+  const visibleTickets = searchTickets(tickets, search).filter(
+    (ticket) => filter === "All" || ticket.status === filter,
   );
 
   return (
